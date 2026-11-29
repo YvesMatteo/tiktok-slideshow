@@ -521,7 +521,7 @@ def main():
     if os.path.exists(used):
         rows = [ln.split('\t') for ln in open(used, encoding='utf-8').read().splitlines()
                 if ln.strip() and not ln.startswith('#')]
-        if rows and len(rows[-1]) > 3 and rows[-1][3].strip():
+        if rows and len(rows[-1]) > 3 and rows[-1][3].strip() not in ('', '-'):  # '-' = text-baked opener
             title = rows[-1][3].strip().rstrip('.')
     tags = ' '.join(random.sample(bank['hashtags'], 5))
     order = ' -> '.join(['title'] + [bank['apps'][k]['name'] for k in apps])
