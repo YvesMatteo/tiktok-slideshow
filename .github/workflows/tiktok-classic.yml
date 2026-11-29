@@ -57,6 +57,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
@@ -130,7 +131,7 @@ jobs:
           for ATTEMPT in 1 2 3 4 5; do
             if git push origin HEAD:main; then echo "ledger pushed"; exit 0; fi
             echo "  push rejected (attempt $ATTEMPT), rebasing on main"
-            git fetch origin main && git rebase origin/main || {
+            git fetch origin main && git rebase --autostash origin/main || {
               echo "::error::Could not rebase the ledger onto main."; exit 1; }
           done
           echo "::error::Could not push the consumed-image ledger; not posting."; exit 1

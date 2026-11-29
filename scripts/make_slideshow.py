@@ -515,6 +515,14 @@ def main():
 
     # ---- long algorithm-optimized caption ----
     title = with_count(random.choice(bank['slideshow_title']))
+    # Use the hook stamped on this run's opener (unique across recent decks), so
+    # accounts posting in the same batch don't all get the same title.
+    used = os.path.join(ASSETS, 'title_bank', 'USED.tsv')
+    if os.path.exists(used):
+        rows = [ln.split('\t') for ln in open(used, encoding='utf-8').read().splitlines()
+                if ln.strip() and not ln.startswith('#')]
+        if rows and len(rows[-1]) > 3 and rows[-1][3].strip():
+            title = rows[-1][3].strip().rstrip('.')
     tags = ' '.join(random.sample(bank['hashtags'], 5))
     order = ' -> '.join(['title'] + [bank['apps'][k]['name'] for k in apps])
     app_lines = [
