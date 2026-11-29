@@ -41,7 +41,7 @@ BASE_WEIGHTS = {'apps_classic': 3, 'two_types': 2, 'versus': 2, 'price_parity': 
                 'maxxing': 2, 'killing_app': 1.5, 'objection_loop': 1.5}
 REST_USES, REST_DAYS = 3, 14
 CLASSIC_SHARE = 0.35                          # share of posts that are the classic 'N apps I use' deck
-APP_COUNTS = {5: 0.4, 4: 0.35, 3: 0.25}       # how many tools a classic deck shows
+APP_COUNTS = {4: 0.55, 3: 0.45}               # tool count when mixed in; the daily classic workflow posts the 5-app one (N_APPS=5)
 PHOTO_REST_DAYS = 60
 BANNED = re.compile(r'\byves\b|good (morning|afternoon|evening),|winter arc|every startup founder should'
                     r'|feel illegal|link in bio|comment below|follow for', re.I)
@@ -162,7 +162,9 @@ def build_apps_classic(account, n_apps=5):
     """The proven 'N apps' deck (3, 4 or 5 tools), built by the existing pipeline."""
     env = dict(os.environ, TITLE_CLAIMED_BY=os.environ.get('TITLE_CLAIMED_BY', f'{account}@local'),
                N_APPS=str(n_apps))
-    subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'refresh_title_slide.py')], check=True, env=env)
+    # its log goes to stderr: our stdout is the run folder the workflow reads
+    subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'refresh_title_slide.py')], check=True, env=env,
+                   stdout=sys.stderr)
     before = set(os.listdir(RUNS)) if os.path.isdir(RUNS) else set()
     subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'make_slideshow.py')], check=True,
                    env=env, stdout=subprocess.DEVNULL)
@@ -214,7 +216,7 @@ def main(argv=None):
         fmt = a_fmt or choose_format(a.account, ledger, rng, learned)
 
     if fmt == 'apps_classic':
-        n_apps = rng.choices(list(APP_COUNTS), list(APP_COUNTS.values()))[0]
+        n_apps = int(os.environ.get('N_APPS') or rng.choices(list(APP_COUNTS), list(APP_COUNTS.values()))[0])
         try:
             out, hook = build_apps_classic(a.account, n_apps)
             variant, photos = f'apps_classic:{n_apps}', ''
