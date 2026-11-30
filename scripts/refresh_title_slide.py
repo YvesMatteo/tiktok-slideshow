@@ -134,6 +134,22 @@ def claim(rng: random.Random) -> tuple[str, str, Path, str | None]:
     used = read_ledger()
     stock = available(used)
     if not stock:
+        # shortcut: bank empty -> post an unchanged reference photo (repeats allowed),
+        # least-recently-used first. Upgrade: refill the bank once Higgsfield credits reset.
+        refs = [k for k in WEIGHTS if (ASSETS / f"{k}.png").exists()]
+        if refs:
+            rows = [ln.split("\t")[0] for ln in LEDGER.read_text().splitlines()
+                    if ln.strip() and not ln.startswith("#")] if LEDGER.exists() else []
+            last = {k: max((i for i, r in enumerate(rows) if r == f"{k}/REFERENCE"), default=-1)
+                    for k in refs}
+            oldest = min(last.values())
+            look = rng.choice([k for k in refs if last[k] == oldest])
+            hook = pick_hook(rng)
+            with open(LEDGER, "a") as f:
+                f.write(f"{look}/REFERENCE\t{datetime.now(timezone.utc).isoformat(timespec='seconds')}"
+                        f"\t{os.environ.get('TITLE_CLAIMED_BY', 'local')}\t{hook}\n")
+            log(f"bank empty: using the unchanged reference {look}.png")
+            return look, "REFERENCE", ASSETS / f"{look}.png", hook
         total = total_images()
         raise SystemExit(
             f"[title-slide] ERROR: the title bank is exhausted "
