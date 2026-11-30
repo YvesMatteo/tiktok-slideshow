@@ -90,11 +90,10 @@ jobs:
           printf 'stamp=%s\n' "$(date -u +%Y%m%d-%H%M%S)" >> "$GITHUB_OUTPUT"
           echo "Building for: ${KEPT[*]}"
 
-      - name: Build one 5-apps deck per account
+      - name: Build one apps deck (3-5 tools) per account
         env:
           ACCOUNTS: ${{ steps.roster.outputs.accounts }}
           STAMP: ${{ steps.roster.outputs.stamp }}
-          N_APPS: '5'
         run: |
           set -euo pipefail
           mkdir -p decks

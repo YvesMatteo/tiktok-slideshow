@@ -41,7 +41,7 @@ BASE_WEIGHTS = {'apps_classic': 3, 'two_types': 2, 'versus': 2, 'price_parity': 
                 'maxxing': 2, 'killing_app': 1.5, 'objection_loop': 1.5}
 REST_USES, REST_DAYS = 3, 14
 CLASSIC_SHARE = 0.35                          # share of posts that are the classic 'N apps I use' deck
-APP_COUNTS = {4: 0.55, 3: 0.45}               # tool count when mixed in; the daily classic workflow posts the 5-app one (N_APPS=5)
+APP_COUNTS = {5: 0.4, 4: 0.35, 3: 0.25}       # how many tools a classic deck shows (CheckVibe always 2nd)
 PHOTO_REST_DAYS = 60
 BANNED = re.compile(r'\byves\b|good (morning|afternoon|evening),|winter arc|every startup founder should'
                     r'|feel illegal|link in bio|comment below|follow for', re.I)
