@@ -45,14 +45,13 @@ FONT_DIR = ASSETS / "fonts"
 # generated image is still unclaimed.
 # --------------------------------------------------------------------------
 WEIGHTS = {
-    "start_18yo": 12, "start_always_2": 3, "start_always_3": 12,
-    "start_always_4": 17, "start_always_5": 17, "start_porsche": 9.75,
-    "start_jet": 9.75, "start_stairs": 9.75, "start_wolf": 9.75,
+    "start_18yo": 12, "start_always_2": 8, "start_always_3": 12,
+    "start_always_4": 17, "start_always_5": 17, "start_always_6": 17,
 }
 
 # These looks carry their own hook text baked into the photograph. They are
 # posted exactly as generated: never stamp a second line of text over them.
-TEXT_BAKED = {"start_porsche", "start_jet", "start_stairs", "start_wolf"}
+TEXT_BAKED: set[str] = set()  # jet/porsche/stairs/wolf retired 2026-11-30 (assets/title_bank_retired)
 
 # Plain, non-technical hooks: every line says "business" or "startup" so a
 # scroller gets it instantly. Written for 5; with_count() rewrites them for 3/4-app decks.

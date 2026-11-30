@@ -3,7 +3,7 @@
 
 The bank is consumed one image per post and never reused (see
 refresh_title_slide.py), so it has to be topped up. This regenerates from the
-nine committed source looks using Google's Gemini image model -- "Nano Banana
+six committed, text-free source looks using Google's Gemini image model -- "Nano Banana
 Pro" is Gemini 3 Pro Image, which is the same model the old Claude Cowork task
 reached through Higgsfield, one hop closer to the source.
 
@@ -40,21 +40,23 @@ ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{}:generateC
 
 # Same weights the posting draw uses, so a refill keeps the mix roughly right.
 WEIGHTS = {
-    "start_18yo": 12, "start_always_2": 3, "start_always_3": 12,
-    "start_always_4": 17, "start_always_5": 17, "start_porsche": 9.75,
-    "start_jet": 9.75, "start_stairs": 9.75, "start_wolf": 9.75,
+    "start_18yo": 12, "start_always_2": 8, "start_always_3": 12,
+    "start_always_4": 17, "start_always_5": 17, "start_always_6": 17,
 }
 
 # Prompts as tuned on 2026-09-09: enough change to read as a different photo,
 # not so much that it stops looking like the same person and palette. The
 # text-baked looks must keep their wording, font, size and position untouched.
 PROMPT_BLANK = (
-    "Either the same person or a different attractive person about 25 years old, "
-    "similar outfit and the same overall colour palette, same clean aesthetic and "
-    "same mood. Change the scene moderately: a different room or background, a "
-    "different camera angle and a different pose. Keep it photographic and "
-    "realistic. No text anywhere in the image — completely blank, no writing on "
-    "the body, the wall, or the background."
+    # 2026-11-30: tuned for VERY slight change (the old prompt changed rooms and
+    # people too much). References are text-free; the hook is stamped afterwards.
+    "The same photo taken one second later from almost the same spot. Keep "
+    "everything identical: same person, face, hair, body and clothes, same room, "
+    "every piece of furniture and object in the same place, same light, colours, "
+    "shadows and grain, same framing and lens. Change only two tiny things: the "
+    "camera has moved a few centimetres, and the person's pose differs very "
+    "slightly (a hand or the head a little different). It must not look like a "
+    "different scene. No text anywhere."
 )
 PROMPT_KEEP_TEXT = (
     "Keep the text exactly as it is — identical wording, font, size, weight, "
@@ -70,7 +72,7 @@ PROMPT_KEEP_TEXT_WOLF = (
     "moderately: different setting details and slightly different lighting, same "
     "mood. Photographic and realistic."
 )
-TEXT_BAKED = {"start_porsche", "start_jet", "start_stairs", "start_wolf"}
+TEXT_BAKED: set[str] = set()  # jet/porsche/stairs/wolf retired 2026-11-30 (assets/title_bank_retired)
 
 
 def prompt_for(look: str) -> str:
