@@ -1,2 +1,3 @@
 assets/formats/LEDGER.tsv merge=union
 assets/title_bank/USED.tsv merge=union
+assets/photo_used.tsv merge=union

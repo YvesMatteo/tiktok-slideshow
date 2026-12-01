@@ -121,7 +121,7 @@ jobs:
           # cannot land, stop rather than post images we failed to burn.
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/title_bank/USED.tsv assets/formats/LEDGER.tsv
+          git add assets/title_bank/USED.tsv assets/formats/LEDGER.tsv assets/photo_used.tsv
           if git diff --cached --quiet; then
             echo "::error::Nothing was recorded in the ledgers -- refusing to post."; exit 1
           fi

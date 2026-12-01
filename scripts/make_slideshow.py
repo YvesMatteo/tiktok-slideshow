@@ -68,7 +68,57 @@ def _mean_brightness(path, size=64):
     return ImageStat.Stat(im).mean[0]
 
 
+PHOTO_USED = os.path.join(ASSETS, 'photo_used.tsv')
+
+
+def photo_use_counts():
+    """How often each tool-slide background was posted (photo_used.tsv, one row per use)."""
+    counts = {}
+    if os.path.exists(PHOTO_USED):
+        for ln in open(PHOTO_USED):
+            name = ln.split('\t')[0].strip()
+            if name and not name.startswith('#'):
+                counts[name] = counts.get(name, 0) + 1
+    return counts
+
+
+def record_photos(names):
+    with open(PHOTO_USED, 'a') as f:
+        for p in names:
+            f.write(f"{p}\t{datetime.utcnow():%Y-%m-%dT%H:%M}\t{os.environ.get('TITLE_CLAIMED_BY', 'local')}\n")
+
+
+def pick_fresh_photos(approved, n, choose):
+    """Least-used first: every never-posted photo goes out before any repeats, and a
+    photo is used a 3rd time only once all have been used twice. choose(tier, k)
+    picks k from the one tier that is larger than what is still needed."""
+    counts = photo_use_counts()
+    chosen = []
+    for level in sorted({counts.get(p, 0) for p in approved}):
+        tier = [p for p in approved if counts.get(p, 0) == level]
+        need = n - len(chosen)
+        chosen += tier if len(tier) <= need else choose(tier, need)
+        if len(chosen) >= n:
+            break
+    random.shuffle(chosen)
+    record_photos(chosen)
+    return chosen
+
+
 def pick_matching_photos(approved, photos_dir, title_image, n):
+    """Least-used photos first (pick_fresh_photos), brightness-matched to the title
+    slide inside the tier that has more than needed."""
+    notes = []
+
+    def choose(tier, k):
+        got, note = _brightness_match(tier, photos_dir, title_image, k)
+        notes.append(note)
+        return got
+    photos = pick_fresh_photos(approved, n, choose)
+    return photos, (notes[0] if notes else 'all fresh') + ' (least-used rotation)'
+
+
+def _brightness_match(approved, photos_dir, title_image, n):
     """Pick n background photos whose overall brightness matches the title
     slide — a dark title slide gets dark backgrounds, a bright one gets
     bright backgrounds. Falls back to pure random on any failure.

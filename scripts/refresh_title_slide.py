@@ -65,7 +65,19 @@ HOOKS = ["5 apps I use to run my entire business.",
          "the only 5 apps my startup needs.",
          "5 apps that save me hours in my business.",
          "5 apps I'd use if I started a business today.",
-         "5 apps that help me run my startup alone."]
+         "5 apps that help me run my startup alone.",
+         # Seasonal half (winter arc / lock in / money). shortcut: remove these around March 2027.
+         "5 apps to get rich this winter.",
+         "5 apps for my winter business lock in.",
+         "5 apps for the money making winter arc.",
+         "5 apps I'm using to lock in this winter.",
+         "my winter arc: 5 apps that run my business.",
+         "5 apps to start making money this winter.",
+         "5 apps to build a business this winter.",
+         "5 apps for the winter grind.",
+         "winter lock in: the 5 apps that run my business.",
+         "5 apps for your money making winter.",
+         "5 apps to lock in on your business this winter."]
 # A hook used on any of the last RECENT_HOOKS openers is not drawn again, so
 # accounts in the same batch and back-to-back days open on different lines.
 RECENT_HOOKS = 8

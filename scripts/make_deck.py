@@ -14,7 +14,7 @@ template more than ~3 times, or posted the same thing twice in a row, decayed.
   * a format rests after 3 uses on one account inside 14 days
   * formats already used by another account today are down-weighted
   * learned multipliers from pull_stats.py (assets/formats/learned.json)
-  * photos are never reused within PHOTO_REST_DAYS (any account)
+  * photos rotate least-used first (assets/photo_used.tsv), repeats only once all are used
 """
 from __future__ import annotations
 import argparse
@@ -42,7 +42,6 @@ BASE_WEIGHTS = {'apps_classic': 3, 'two_types': 2, 'versus': 2, 'price_parity': 
 REST_USES, REST_DAYS = 3, 14
 CLASSIC_SHARE = 0.35                          # share of posts that are the classic 'N apps I use' deck
 APP_COUNTS = {5: 0.4, 4: 0.35, 3: 0.25}       # how many tools a classic deck shows (CheckVibe always 2nd)
-PHOTO_REST_DAYS = 60
 BANNED = re.compile(r'\byves\b|good (morning|afternoon|evening),|winter arc|every startup founder should'
                     r'|feel illegal|link in bio|comment below|follow for', re.I)
 COLS = ['ts', 'account', 'format', 'variant', 'hook', 'photos', 'run']
@@ -103,15 +102,10 @@ class Ctx:
         return i, variants[i]
 
     def pick_photos(self, n):
-        cutoff = now() - timedelta(days=PHOTO_REST_DAYS)
-        burned = {p for r in self.ledger if r['dt'] > cutoff for p in r['photos'].split(',') if p}
+        from make_slideshow import pick_fresh_photos  # shared least-used rotation
         pool = [p.strip() for p in open(os.path.join(ROOT, 'assets', 'approved_photos.txt')) if p.strip()]
         pool = [p for p in pool if os.path.exists(os.path.join(F.PHOTOS, p))]
-        fresh = [p for p in pool if p not in burned]
-        if len(fresh) < n:
-            raise SystemExit(f'QA: only {len(fresh)} unburned photos left (need {n}); add photos '
-                             f'to assets/approved_photos.txt')
-        return self.rng.sample(fresh, n)
+        return pick_fresh_photos(pool, n, self.rng.sample)
 
 
 # --------------------------------------------------------------------- QA ---
