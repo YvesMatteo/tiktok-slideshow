@@ -89,9 +89,9 @@ jobs:
           echo "Building for: ${KEPT[*]}"
 
       - name: Build one distinct deck per account
-        # make_deck.py picks a format per account (rotation + learned weights,
-        # see assets/formats/) and QA-gates it. 'apps_classic' still claims a
-        # title image from the bank exactly as before. WITH_SLIDEYS is off: the
+        # Only the '3/4/5 apps I use' deck ships (remix and the other formats
+        # were switched off 2026-12-01). It claims a title image from the bank;
+        # when the bank is empty it falls back to the reference photo. WITH_SLIDEYS is off: the
         # 2026-11 teardown found a second owned product reads as an ad.
         env:
           ACCOUNTS: ${{ steps.roster.outputs.accounts }}
@@ -104,7 +104,7 @@ jobs:
             # accounts cannot receive the same opener, in this batch or any
             # future one, because a claimed image is never offered again.
             DIR=$(TITLE_CLAIMED_BY="$SLUG@${GITHUB_RUN_ID:-local}" \
-              python3 scripts/make_deck.py --account "$SLUG")
+              python3 scripts/make_deck.py --account "$SLUG" --format apps_classic)
             mkdir -p "decks/$SLUG/$STAMP"
             cp "$DIR"/slide_*.jpg "$DIR/caption.txt" "decks/$SLUG/$STAMP/"
             echo "$SLUG -> $(sed -n 's/^TITLE: //p' "$DIR/caption.txt" | head -n1)"
