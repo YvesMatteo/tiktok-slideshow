@@ -460,7 +460,10 @@ def main():
     def eligible(keys):
         return [k for k in keys if roster is None or k in roster]
 
-    first = random.choice(eligible(bank['first_slide_pool']))
+    pool1 = eligible(bank['first_slide_pool'])
+    # Claude opens half the decks; the rest share the other first-slide tools.
+    others = [k for k in pool1 if k != 'claude']
+    first = 'claude' if 'claude' in pool1 and (random.random() < 0.5 or not others) else random.choice(others)
     second = bank['second_slide']
     pin_slideys = (os.environ.get('WITH_SLIDEYS') == '1'
                    and bool(eligible(['slideys'])))
