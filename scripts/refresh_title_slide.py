@@ -128,6 +128,17 @@ def pick_hook(rng: random.Random) -> str:
     return rng.choice(fresh or hooks)
 
 
+def rotate_look(looks: list[str], rng: random.Random) -> str:
+    """Maximum variety: take the look that was posted longest ago (never-used first),
+    so every look appears once before any repeats. Ties are broken at random."""
+    rows = [ln.split("\t")[0] for ln in LEDGER.read_text().splitlines()
+            if ln.strip() and not ln.startswith("#")] if LEDGER.exists() else []
+    last = {k: max((i for i, r in enumerate(rows) if r.split("/")[0] == k), default=-1) for k in looks}
+    oldest = min(last.values())
+    return rng.choice([k for k in looks if last[k] == oldest])
+
+
+
 def claim(rng: random.Random) -> tuple[str, str, Path, str | None]:
     """Pick and record one unclaimed image, plus the hook to stamp on it (None
     for text-baked looks). Returns (look, ident, path, hook)."""
@@ -163,9 +174,7 @@ def claim(rng: random.Random) -> tuple[str, str, Path, str | None]:
         if not stock:
             raise SystemExit('[title-slide] ERROR: no unbaked title images left for a '
                              f"{os.environ['N_APPS']}-app deck. Refill the bank.")
-    looks = list(stock)
-    weights = [WEIGHTS.get(k, 1) for k in looks]
-    look = rng.choices(looks, weights=weights, k=1)[0]
+    look = rotate_look(list(stock), rng)
     ident = rng.choice(stock[look])
     key = f"{look}/{ident}"
     hook = None if look in TEXT_BAKED else pick_hook(rng)
