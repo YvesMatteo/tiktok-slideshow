@@ -1,11 +1,28 @@
 name: Publish 5-apps slideshow to TikTok (classic)
 
-# The original daily post: "5 apps I use to run my entire business", one per account.
-# Shares the title bank and ledger with tiktok-draft.yml, so it queues behind it.
+# The "N apps that run my business" deck. This is now the only scheduled poster:
+# each account posts twice a day in its own hour. Accounts in the TIKTOK_DIRECT_ACCOUNTS
+# variable post straight to the feed, the rest land as inbox drafts.
+# startupfoundertips has no slot until it is connected (use hours 4 and 19).
 
 on:
+  # Two posts a day per account, one account per hour, each account ~9h apart.
+  # Times are UTC; the account for a run is looked up from the hour of its cron line.
   schedule:
-    - cron: "30 13 * * *"
+    - cron: "17 0 * * *"   # tyler_ai
+    - cron: "17 1 * * *"   # solopreneurtips
+    - cron: "17 2 * * *"   # aistartuptips
+    - cron: "17 3 * * *"   # aitoolsvibe
+    - cron: "17 12 * * *"   # aistartupfounder
+    - cron: "17 13 * * *"   # aitools_guy
+    - cron: "17 14 * * *"   # startuptools101
+    - cron: "17 15 * * *"   # tyler_ai
+    - cron: "17 16 * * *"   # solopreneurtips
+    - cron: "17 17 * * *"   # aistartuptips
+    - cron: "17 18 * * *"   # aitoolsvibe
+    - cron: "17 21 * * *"   # aistartupfounder
+    - cron: "17 22 * * *"   # aitools_guy
+    - cron: "17 23 * * *"   # startuptools101
   workflow_dispatch:
     inputs:
       accounts:
@@ -70,8 +87,28 @@ jobs:
         env:
           REQUESTED: ${{ inputs.accounts || vars.TIKTOK_ACCOUNTS }}
           LEGACY: ${{ vars.TIKTOK_LEGACY_ACCOUNT }}
+          SCHED: ${{ github.event.schedule }}
         run: |
           set -euo pipefail
+          if [ -n "${SCHED:-}" ]; then
+            case "$(echo "$SCHED" | awk '{print $2}')" in
+            0) REQUESTED=tyler_ai ;;
+            1) REQUESTED=solopreneurtips ;;
+            2) REQUESTED=aistartuptips ;;
+            3) REQUESTED=aitoolsvibe ;;
+            12) REQUESTED=aistartupfounder ;;
+            13) REQUESTED=aitools_guy ;;
+            14) REQUESTED=startuptools101 ;;
+            15) REQUESTED=tyler_ai ;;
+            16) REQUESTED=solopreneurtips ;;
+            17) REQUESTED=aistartuptips ;;
+            18) REQUESTED=aitoolsvibe ;;
+            21) REQUESTED=aistartupfounder ;;
+            22) REQUESTED=aitools_guy ;;
+            23) REQUESTED=startuptools101 ;;
+            *) echo "::error::No account for cron '$SCHED'"; exit 1 ;;
+            esac
+          fi
           REQUESTED="${REQUESTED:-main}"
           KEPT=(); SKIPPED=()
           for SLUG in $(echo "$REQUESTED" | tr ',' ' '); do

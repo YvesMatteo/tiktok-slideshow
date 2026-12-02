@@ -152,17 +152,33 @@ def main():
     print("\nRefreshing access token...")
     token = refresh_access_token(key, secret, refresh)
 
-    if args.direct:
-        # creator_info requires video.publish; only needed for direct posting.
-        info = post_json(f"{API}/v2/post/publish/creator_info/query/", token, {}).get("data", {})
-        if info.get("creator_username"):
-            print(f"Authorized as @{info['creator_username']}")
+    def submit(payload):
+        res = post_json(f"{API}/v2/post/publish/content/init/", token, payload)
+        err = res.get("error", {})
+        if err.get("code") not in (None, "ok"):
+            raise SystemExit(f"TikTok rejected the request:\n{json.dumps(res, indent=2)}")
+        return res
 
-    print("Submitting to TikTok...")
-    res = post_json(f"{API}/v2/post/publish/content/init/", token, payload)
-    err = res.get("error", {})
-    if err.get("code") not in (None, "ok"):
-        raise SystemExit(f"TikTok rejected the request:\n{json.dumps(res, indent=2)}")
+    res = None
+    if args.direct:
+        # Direct posting needs the video.publish scope and an app TikTok allows to post
+        # publicly. If either is missing, the deck goes to the inbox instead of being lost.
+        try:
+            info = post_json(f"{API}/v2/post/publish/creator_info/query/", token, {}).get("data", {})
+            if info.get("creator_username"):
+                print(f"Authorized as @{info['creator_username']}")
+            opts = info.get("privacy_level_options") or []
+            if args.privacy not in opts:
+                raise SystemExit(f"{args.privacy} not allowed for this account (allowed: {opts})")
+            print("Submitting to TikTok (direct post)...")
+            res = submit(payload)
+        except SystemExit as e:
+            print(f"::warning title=Direct post refused, sent as draft::{str(e).splitlines()[0]}")
+            payload = build_payload(title, description, urls, direct=False,
+                                    privacy=args.privacy, cover_index=args.cover_index)
+    if res is None:
+        print("Submitting to TikTok (inbox draft)...")
+        res = submit(payload)
     publish_id = res.get("data", {}).get("publish_id")
     if not publish_id:
         raise SystemExit(f"No publish_id returned:\n{json.dumps(res, indent=2)}")

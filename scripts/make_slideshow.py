@@ -105,17 +105,54 @@ def pick_fresh_photos(approved, n, choose):
     return chosen
 
 
-def pick_matching_photos(approved, photos_dir, title_image, n):
-    """Least-used photos first (pick_fresh_photos), brightness-matched to the title
-    slide inside the tier that has more than needed."""
-    notes = []
+PHOTO_GROUPS = os.path.join(ASSETS, 'photo_groups.json')
+PER_SCENE = 3        # tool slides that share one place (same room, different angles)
+ACCOUNT_MEMORY = 4   # an account does not see a scene again within its last 4 decks
 
-    def choose(tier, k):
-        got, note = _brightness_match(tier, photos_dir, title_image, k)
-        notes.append(note)
-        return got
-    photos = pick_fresh_photos(approved, n, choose)
-    return photos, (notes[0] if notes else 'all fresh') + ' (least-used rotation)'
+
+def pick_scene_photos(approved, n, rng=random):
+    """Tool-slide backgrounds in blocks of PER_SCENE shots of the same place
+    (photo_groups.json maps every generated variant to its source photo).
+    Scenes this account used in its last ACCOUNT_MEMORY decks are skipped while
+    others remain, the least-used scene goes first, and within a scene the
+    least-used shots go first, so unique images still run out before repeats."""
+    groups = json.load(open(PHOTO_GROUPS)) if os.path.exists(PHOTO_GROUPS) else {}
+    counts = photo_use_counts()
+    scene = lambda p: groups.get(p, p)
+    account = os.environ.get('TITLE_CLAIMED_BY', 'local').split('@')[0]
+    recent, runs = set(), []
+    if os.path.exists(PHOTO_USED):
+        for ln in open(PHOTO_USED):
+            f = ln.rstrip('\n').split('\t')
+            if len(f) >= 3 and f[2].split('@')[0] == account:
+                if f[2] not in runs:
+                    runs.append(f[2])
+        recent = {scene(f.split('\t')[0]) for f in open(PHOTO_USED)
+                  if f.count('\t') >= 2 and f.rstrip('\n').split('\t')[2] in runs[-ACCOUNT_MEMORY:]}
+    by_scene = {}
+    for p in approved:
+        by_scene.setdefault(scene(p), []).append(p)
+    chosen, used_scenes = [], set()
+    while len(chosen) < n:
+        k = min(PER_SCENE, n - len(chosen))
+        def score(sc):
+            shots = sorted(counts.get(p, 0) for p in by_scene[sc])[:k]
+            return (sc in recent, len(shots) < k, sum(shots) / len(shots), rng.random())
+        left = [sc for sc in by_scene if sc not in used_scenes]
+        if not left:
+            break
+        sc = min(left, key=score)
+        used_scenes.add(sc)
+        shots = sorted(by_scene[sc], key=lambda p: (counts.get(p, 0), rng.random()))[:k]
+        chosen += shots
+    record_photos(chosen)
+    return chosen
+
+
+def pick_matching_photos(approved, photos_dir, title_image, n):
+    """Kept as the entry point make_slideshow uses; backgrounds now come in same-scene blocks."""
+    photos = pick_scene_photos(approved, n)
+    return photos, 'same-scene blocks of %d (least-used, per-account scene memory)' % PER_SCENE
 
 
 def _brightness_match(approved, photos_dir, title_image, n):

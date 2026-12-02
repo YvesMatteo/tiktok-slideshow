@@ -1,9 +1,6 @@
 name: Publish slideshow to TikTok
 
 on:
-  schedule:
-    - cron: "30 7 * * *"    # twice a day per account
-    - cron: "30 19 * * *"
   workflow_dispatch:
     inputs:
       accounts:

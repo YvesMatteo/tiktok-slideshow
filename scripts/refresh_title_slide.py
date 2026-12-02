@@ -145,6 +145,13 @@ def rotate_look(looks: list[str], rng: random.Random) -> str:
     so every look appears once before any repeats. Ties are broken at random."""
     rows = [ln.split("\t")[0] for ln in LEDGER.read_text().splitlines()
             if ln.strip() and not ln.startswith("#")] if LEDGER.exists() else []
+    # Per account: skip the looks this account opened its last few posts with, so one
+    # account never gets the same place twice running, even when the global order lines up.
+    me = os.environ.get("TITLE_CLAIMED_BY", "local").split("@")[0]
+    mine = [ln.split("\t")[0].split("/")[0] for ln in LEDGER.read_text().splitlines()
+            if ln.count("\t") >= 2 and ln.split("\t")[2].split("@")[0] == me] if LEDGER.exists() else []
+    recent = set(mine[-min(3, len(looks) - 1):]) if len(looks) > 1 else set()
+    looks = [k for k in looks if k not in recent] or looks
     last = {k: max((i for i, r in enumerate(rows) if r.split("/")[0] == k), default=-1) for k in looks}
     oldest = min(last.values())
     return rng.choice([k for k in looks if last[k] == oldest])
