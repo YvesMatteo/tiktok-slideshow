@@ -1,0 +1,23 @@
+TITLE: 5 apps that run my entire business
+
+CAPTION:
+how i build a whole app in a weekend (the tools)
+
+people think it takes a team. it takes these five apps and a free weekend:
+
+1. Claude: an AI assistant I think through ideas with, it even helps me build my apps
+2. checkvibe.dev: a security scanner for websites, paste a link, get a report of what to fix in 30 seconds
+3. Vercel: a hosting service, it puts my apps live on the internet with one click
+4. Railway: a hosting service that keeps my apps' behind-the-scenes machinery running, zero headaches
+5. Supabase: a database for apps, stores all my data and logins, the whole engine room in one place
+6. Lovable: an AI app builder, describe an app in a sentence and it builds the whole thing for you
+
+idea on friday, live by sunday. that's the loop, and these are the tools that make it possible solo.
+
+save this for your next weekend project. follow to watch me build 👇
+
+#saasfounder #buildinpublic #buildwithai #founder #techtok
+
+---
+Slides: title -> Claude -> checkvibe.dev -> Vercel -> Railway -> Supabase -> Lovable
+Generated: 2026-12-03 10:48
