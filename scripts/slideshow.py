@@ -100,6 +100,30 @@ def _mean_luma(im, box):
     return sum(0.299*r + 0.587*g + 0.114*b for r, g, b in px) / len(px)
 
 
+def add_logo_row(src, names, logos_dir):
+    """Teaser row of the deck's app icons near the bottom of the opener."""
+    canvas = src.convert('RGBA')
+    SZ, GAP = 108, 26
+    total = len(names)*SZ + (len(names)-1)*GAP
+    x0 = (W - total)//2
+    y0 = H - SZ - 150
+    row = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    x = x0
+    for lg in names:
+        icon = Image.open(os.path.join(logos_dir, lg + '.png'))
+        icon = icon.convert('RGBA').resize((SZ, SZ), Image.LANCZOS)
+        row.alpha_composite(icon, (x, y0))
+        x += SZ + GAP
+    sh = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    sh.putalpha(row.split()[3].point(lambda a: int(a*0.5)))
+    sh = sh.filter(ImageFilter.GaussianBlur(12))
+    off = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    off.paste(sh, (0, 6))
+    canvas.alpha_composite(off)
+    canvas.alpha_composite(row)
+    return canvas.convert('RGB')
+
+
 def render_slide(slide, photo_path, logos_dir, out_path):
     """slide: dict with type 'title', 'app', or 'static'."""
     # 'static' slides are pre-rendered images (e.g. the Higgsfield title
@@ -110,29 +134,8 @@ def render_slide(slide, photo_path, logos_dir, out_path):
         # composite image at 95% opacity over black — subtle dim so the
         # baked-in title text reads a touch better
         src = ImageEnhance.Brightness(src).enhance(0.95)
-        # optional teaser: small row of the 5 app icons near the bottom
         if slide.get('preview_logos'):
-            canvas = src.convert('RGBA')
-            names = slide['preview_logos']
-            SZ, GAP = 108, 26
-            total = len(names)*SZ + (len(names)-1)*GAP
-            x0 = (W - total)//2
-            y0 = H - SZ - 150
-            row = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-            x = x0
-            for lg in names:
-                icon = Image.open(os.path.join(logos_dir, lg + '.png'))
-                icon = icon.convert('RGBA').resize((SZ, SZ), Image.LANCZOS)
-                row.alpha_composite(icon, (x, y0))
-                x += SZ + GAP
-            sh = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-            sh.putalpha(row.split()[3].point(lambda a: int(a*0.5)))
-            sh = sh.filter(ImageFilter.GaussianBlur(12))
-            off = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-            off.paste(sh, (0, 6))
-            canvas.alpha_composite(off)
-            canvas.alpha_composite(row)
-            src = canvas.convert('RGB')
+            src = add_logo_row(src, slide['preview_logos'], logos_dir)
         src.save(out_path, quality=92)
         return 0
     im = cover_crop(Image.open(photo_path).convert('RGB'), W, H)

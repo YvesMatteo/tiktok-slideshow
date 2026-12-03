@@ -1,28 +1,19 @@
 name: Publish 5-apps slideshow to TikTok (classic)
 
 # The "N apps that run my business" deck. This is now the only scheduled poster:
-# each account posts twice a day in its own hour. Accounts in the TIKTOK_DIRECT_ACCOUNTS
-# variable post straight to the feed, the rest land as inbox drafts.
-# startupfoundertips has no slot until it is connected (use hours 4 and 19).
+# every account gets one inbox draft at 07:00, 12:00 and 19:00 Swiss time.
+# Accounts in the TIKTOK_DIRECT_ACCOUNTS variable would post straight to the feed.
 
 on:
-  # Two posts a day per account, one account per hour, each account ~9h apart.
-  # Times are UTC; the account for a run is looked up from the hour of its cron line.
+  # Cron is UTC only, so each Swiss slot has a winter (CET) and a summer (CEST) line;
+  # the gate job runs only the one that matches today's Zurich offset.
   schedule:
-    - cron: "17 0 * * *"   # tyler_ai
-    - cron: "17 1 * * *"   # solopreneurtips
-    - cron: "17 2 * * *"   # aistartuptips
-    - cron: "17 3 * * *"   # aitoolsvibe
-    - cron: "17 12 * * *"   # aistartupfounder
-    - cron: "17 13 * * *"   # aitools_guy
-    - cron: "17 14 * * *"   # startuptools101
-    - cron: "17 15 * * *"   # tyler_ai
-    - cron: "17 16 * * *"   # solopreneurtips
-    - cron: "17 17 * * *"   # aistartuptips
-    - cron: "17 18 * * *"   # aitoolsvibe
-    - cron: "17 21 * * *"   # aistartupfounder
-    - cron: "17 22 * * *"   # aitools_guy
-    - cron: "17 23 * * *"   # startuptools101
+    - cron: "2 5 * * *"    # 07:00 summer
+    - cron: "2 6 * * *"    # 07:00 winter
+    - cron: "2 10 * * *"   # 12:00 summer
+    - cron: "2 11 * * *"   # 12:00 winter
+    - cron: "2 17 * * *"   # 19:00 summer
+    - cron: "2 18 * * *"   # 19:00 winter
   workflow_dispatch:
     inputs:
       accounts:
@@ -45,10 +36,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.tz.outputs.go }}
+    steps:
+      - id: tz
+        env:
+          SCHED: ${{ github.event.schedule }}
+        run: |
+          go=true
+          if [ -n "$SCHED" ]; then
+            off=$(TZ=Europe/Zurich date +%z | cut -c2-3)   # 01 in winter, 02 in summer
+            h=$(( $(echo "$SCHED" | awk '{print $2}') + 10#$off ))
+            case "$h" in 7|12|19) ;; *) go=false ;; esac
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+
   # One job builds every account's deck, because the decks have to be checked
   # against each other for a repeated title and they all ship in a single Pages
   # deployment. Posting then fans out, one leg per account.
   build:
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
     runs-on: ubuntu-latest
     # Actions cannot index the secrets context by a name built at runtime, and
     # toJSON(secrets) -- the usual workaround -- makes GitHub refuse to start the
@@ -87,28 +97,8 @@ jobs:
         env:
           REQUESTED: ${{ inputs.accounts || vars.TIKTOK_ACCOUNTS }}
           LEGACY: ${{ vars.TIKTOK_LEGACY_ACCOUNT }}
-          SCHED: ${{ github.event.schedule }}
         run: |
           set -euo pipefail
-          if [ -n "${SCHED:-}" ]; then
-            case "$(echo "$SCHED" | awk '{print $2}')" in
-            0) REQUESTED=tyler_ai ;;
-            1) REQUESTED=solopreneurtips ;;
-            2) REQUESTED=aistartuptips ;;
-            3) REQUESTED=aitoolsvibe ;;
-            12) REQUESTED=aistartupfounder ;;
-            13) REQUESTED=aitools_guy ;;
-            14) REQUESTED=startuptools101 ;;
-            15) REQUESTED=tyler_ai ;;
-            16) REQUESTED=solopreneurtips ;;
-            17) REQUESTED=aistartuptips ;;
-            18) REQUESTED=aitoolsvibe ;;
-            21) REQUESTED=aistartupfounder ;;
-            22) REQUESTED=aitools_guy ;;
-            23) REQUESTED=startuptools101 ;;
-            *) echo "::error::No account for cron '$SCHED'"; exit 1 ;;
-            esac
-          fi
           REQUESTED="${REQUESTED:-main}"
           KEPT=(); SKIPPED=()
           for SLUG in $(echo "$REQUESTED" | tr ',' ' '); do

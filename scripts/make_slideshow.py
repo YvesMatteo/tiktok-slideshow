@@ -16,11 +16,13 @@ import os
 import random
 import shutil
 import sys
+import tempfile
 import zipfile
 from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from slideshow import render_slideshow
+from slideshow import render_slideshow, cover_crop, add_logo_row
+from PIL import Image
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 SKILL_DIR = os.path.dirname(SCRIPT_DIR)
@@ -483,6 +485,7 @@ SHOTS = os.path.join(ASSETS, 'screenshots')
 #   logo    -- logo tile + numbered heading + caption over a photo
 #   shots   -- the app's real screenshot in a browser window
 #   collage -- icon + name heading, caption stickers, screenshot card
+PREVIEW_SHARE = float(os.environ.get('PREVIEW_SHARE', '0.3'))  # openers with the app-icon row
 STYLE_WEIGHTS = {'logo': 0.4, 'shots': 0.3, 'collage': 0.3}
 
 
@@ -572,6 +575,13 @@ def main():
     # The title slide goes out exactly as stamped: photo + hook, nothing else
     # (the old app-icon teaser row is gone, it cluttered the opener).
     config = [{'type': 'static', 'image': title_image}]
+    # PREVIEW_SHARE of openers also show the deck's app icons along the bottom
+    preview = random.random() < PREVIEW_SHARE
+    if preview:
+        teaser = os.path.join(tempfile.mkdtemp(), 'title_preview.png')
+        add_logo_row(cover_crop(Image.open(title_image).convert('RGB'), 1080, 1440),
+                     [bank['apps'][k]['logo'] for k in apps], LOGOS).save(teaser)
+        config[0]['image'] = teaser
     # five distinct layout combinations cycle through the 5 app slides so
     # the logo + text never sits in the same spot twice in a row
     layouts = [('top', 'inline'), ('middle', 'stacked'), ('bottom', 'inline'),
@@ -628,6 +638,7 @@ def main():
         f.write(f"TITLE: {title}\n\nCAPTION:\n{full_caption}\n\n"
                 f"---\nSlides: {order}\n"
                 f"Style: {style}\n"
+                f"Opener icons: {preview}\n"
                 f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}\n")
 
     # ---- one-click post sheet: thumbnails + copy button + zip download ----
