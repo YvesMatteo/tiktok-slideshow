@@ -1,0 +1,23 @@
+TITLE: the only 5 apps I need to run my business
+
+CAPTION:
+5 apps that feel illegal to know about as a solo founder
+
+i almost don't want to share these, but here's my whole stack:
+
+1. Higgsfield: an AI that makes my photos, ads and videos, no camera or designer needed
+2. checkvibe.dev: a security scanner for websites, paste a link, get a report of what to fix in 30 seconds
+3. Supabase: a database for apps, stores all my data and logins, the whole engine room in one place
+4. Obsidian: a private notes app, everything saved on my own computer forever
+5. Claude: an AI assistant I think through ideas with, it even helps me build my apps
+6. Railway: a hosting service that keeps my apps' behind-the-scenes machinery running, zero headaches
+
+each one does one thing so well it feels like cheating. this is how one person keeps up with whole teams.
+
+save this before i change my mind 😅 follow for the full breakdown 👇
+
+#aifounder #coding #solopreneur #productivity #aitools
+
+---
+Slides: title -> Higgsfield -> checkvibe.dev -> Supabase -> Obsidian -> Claude -> Railway
+Generated: 2026-12-04 17:32
